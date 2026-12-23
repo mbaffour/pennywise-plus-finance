@@ -329,20 +329,24 @@ const Screens = {
   },
 };
 
+// Screens are strings, so charts are drawn once the string is on the page.
+let drawing = [];
+const later = (fn) => { if (!drawing.length) queueMicrotask(() => { const list = drawing; drawing = []; list.forEach((f) => f()); }); drawing.push(fn); return ''; };
+
 // What is left this month, with the running total against an even pace.
 function hero(ym, now, s) {
   const limit = state.monthlyBudget, dim = Store.daysInMonth(ym), d = Number(now.slice(8)), left = limit - s.spent, days = dim - d + 1;
   const byDay = new Map(); s.expenses.forEach((t) => byDay.set(Number(t.date.slice(8)), (byDay.get(Number(t.date.slice(8))) || 0) + t.amount));
-  let run = 0; const pts = [[0, 0]]; for (let i = 1; i <= d; i++) { run += byDay.get(i) || 0; pts.push([i, run]); }
-  const W = 480, H = 110, top = Math.max(run, limit) * 1.06 || 1, x = (v) => (v / dim) * W, y = (v) => H - (v / top) * H;
-  const line = pts.map(([a, b]) => `${x(a).toFixed(1)},${y(b).toFixed(1)}`).join(' ');
+  let run = 0; const values = []; for (let i = 1; i <= d; i++) values.push(run += byDay.get(i) || 0);
+  if (s.spent) later(() => Viz.line('pace', { key: `pace-${ym}`, name: 'Spent so far', labels: [], titles: values.map((_, i) => day(`${ym}-${String(i + 1).padStart(2, '0')}`)), values, span: dim, fmt: money, axes: false, height: 110,
+    guide: limit ? { name: 'Even pace', at: (i) => (limit * (i + 1)) / dim } : null, rows: (i) => [[money(byDay.get(i + 1) || 0), 'that day', '']] }));
   const calm = !limit || s.spent <= (limit * d) / dim * 1.02;
+  later(() => Viz.count('hero-big', `left-${ym}`, limit ? Math.abs(left) : s.spent, money));
   const forecast = d >= 5 && s.spent ? (s.spent / d) * dim : 0;
   return `<section class="card hero"><div class="hero-top"><small>${limit ? (left >= 0 ? 'Left to spend' : 'Over budget') : 'Spent this month'}</small><span>${plural(days, 'day')} left</span></div>
-    <p class="big ${limit && left < 0 ? 'bad' : ''}">${money(limit ? Math.abs(left) : s.spent)}</p>
+    <p class="big ${limit && left < 0 ? 'bad' : ''}" id="hero-big">${money(limit ? Math.abs(left) : s.spent)}</p>
     <p class="muted">${limit ? `${money(s.spent)} of ${money0(limit)} spent` : 'Set a budget to see what is left each day.'}</p>
-    ${s.spent ? `<div class="pace"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(money(s.spent))} spent by day ${d} of ${dim}">${limit ? `<line x1="0" y1="${H}" x2="${W}" y2="${y(limit).toFixed(1)}"/>` : ''}<polygon points="${line} ${x(d).toFixed(1)},${H}"/><polyline points="${line}"/></svg><i style="left:${((d / dim) * 100).toFixed(2)}%;top:${((y(run) / H) * 100).toFixed(2)}%"></i></div>
-      ${limit ? '<p class="key"><span><i></i>Spent</span><span><i class="dash"></i>Even pace</span></p>' : ''}` : ''}
+    ${s.spent ? `<div class="pace" id="pace"></div>${limit ? '<p class="key"><span><i></i>Spent</span><span><i class="dash"></i>Even pace</span></p>' : ''}` : ''}
     <div class="hero-foot">${limit ? (left > 0 ? `<span><b>${money(left / days)}</b> a day</span><span class="${calm ? 'ok' : 'warn'}">${Icon(calm ? 'circle-check' : 'triangle-alert')} ${calm ? 'On pace' : 'Ahead of pace'}</span>` : `<span class="warn">${Icon('triangle-alert')} ${left < 0 ? 'Spent more than planned' : 'Nothing left this month'}</span>`)
       : '<button type="button" class="btn small" data-act="budget-overall">Set a budget</button>'}${limit && forecast ? `<span>At this rate: ${money0(forecast)}</span>` : ''}</div></section>`;
 }
@@ -415,11 +419,23 @@ function drawReport() {
   // Budgets are monthly, so they are only compared with spending when the report is one month.
   const month = from === `${ym}-01` && to === `${ym}-${Store.daysInMonth(ym)}` && !filter.category && !filter.method && !filter.tag ? state.budgetHistory[ym] : null, spentBy = new Map(s.byCategory);
   const part = (title, html, cls = '') => `<section class="card ${cls}"><header><h2>${title}</h2></header>${html}</section>`;
+  if (s.spent) later(() => {
+    const amount = (rows, n) => rows.find((r) => r[0] === n)?.[1] || 0, fixed = by((t) => (t.fixedVariable === 'fixed' ? 'Fixed' : 'Variable'));
+    Viz.split('rp-need', { name: 'Needs and wants', fmt: money, parts: [['Needs', 'in'], ['Wants', 'out'], ['Not tagged', 'rest']].map(([n, tone]) => ({ name: n, tone, value: amount(needs, n) })) });
+    Viz.split('rp-fixed', { name: 'Fixed and variable', fmt: money, parts: [['Fixed', 'in'], ['Variable', 'out']].map(([n, tone]) => ({ name: n, tone, value: amount(fixed, n) })) });
+  });
+  if (s.spent && s.income) later(() => Viz.flow('rp-flow', { key: 'flow', name: 'Where the money went', income: Store.groupSum(list.filter((t) => t.type === 'income'), (t) => t.merchant || t.category).map(([n, value]) => ({ name: n, value })), spending: s.byCategory.map(([n, value]) => ({ name: n, value })), fmt: money }));
+  if (s.byCategory.length && from.slice(0, 7) === to.slice(0, 7)) later(() => {
+    const days = {}; s.expenses.forEach((t) => { const d = Number(t.date.slice(8)); days[d] = (days[d] || 0) + t.amount; });
+    Viz.calendar('rp-cal', { name: 'Spending by day', year: Number(ym.slice(0, 4)), month: Number(ym.slice(5)), days, fmt: money, today: ym === now.slice(0, 7) ? Number(now.slice(8)) : 32 });
+  });
   $('results').innerHTML = `<div class="report"><p class="rp-range">${esc(label)}</p>
     <section class="card stats"><div><small>Income</small><b>${money(s.income)}</b></div><div><small>Spent</small><b>${money(s.spent)}</b></div><div><small>Net</small><b class="${s.net < 0 ? 'bad' : ''}">${money(s.net)}</b></div><div><small>Transactions</small><b>${int(s.count)}</b></div></section>
     ${s.spent ? part('Spending over time', columns(s.expenses, from, to < now ? to : dates.at(-1) > now ? dates.at(-1) : now)) : ''}
+    ${s.spent && s.income ? part('Where the money went', '<div id="rp-flow"></div>') : ''}
+    ${s.byCategory.length && from.slice(0, 7) === to.slice(0, 7) ? part('Day by day', '<div id="rp-cal"></div>') : ''}
     ${part('In short', `<ul class="plain">${insights.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`)}
-    ${s.spent ? `<div class="two">${part('Categories', bars(s.byCategory, s.spent))}<div class="stack">${part('Needs and wants', bars(needs, s.spent))}${part('Fixed and variable', bars(by((t) => (t.fixedVariable === 'fixed' ? 'Fixed' : 'Variable')), s.spent))}</div>
+    ${s.spent ? `<div class="two">${part('Categories', bars(s.byCategory, s.spent))}<div class="stack">${part('Needs and wants', '<div id="rp-need"></div>')}${part('Fixed and variable', '<div id="rp-fixed"></div>')}</div>
       ${part('Top merchants', bars(merchants.slice(0, 8), s.spent))}${part('Payment methods', bars(by((t) => t.paymentMethod || 'Not set'), s.spent))}</div>` : ''}
     ${month ? part('Budgets', `${month.overall ? limitRow('Overall', s.spent, month.overall) : ''}${Object.entries(month.cats).map(([c, l]) => limitRow(c, spentBy.get(c) || 0, l)).join('')}`) : ''}
     ${state.goals.length ? part('Savings goals', state.goals.map((g) => `<div class="limit"><div><b>${esc(g.name)}</b><span>${money(g.current)} <em>of ${money0(g.target)}</em></span></div>${bar(Store.goalPlan(g).pct * 100, 'good')}</div>`).join('')) : ''}
@@ -433,9 +449,12 @@ function columns(list, from, to) {
   const slot = (k) => (step === 'day' ? k : step === 'month' ? `${k.slice(0, 7)}-01` : Store.addDays(from, Math.floor((Store.dayCount(from, k) - 1) / 7) * 7));
   for (let k = from; k <= to; k = Store.addDays(k, 1)) slots.set(slot(k), 0);
   list.forEach((t) => { if (t.date >= from && t.date <= to) slots.set(slot(t.date), slots.get(slot(t.date)) + t.amount); });
-  const rows = [...slots], max = Math.max(...slots.values()), name = (k) => (step === 'month' ? day(k, { month: 'short', year: 'numeric' }) : day(k)), every = Math.ceil(rows.length / 6);
-  return `<div class="cols" role="img" aria-label="Spending by ${step}. Highest: ${esc(money(max))}"><span class="cols-max">${money0(max)}</span><div>${rows.map(([k, v]) => `<i title="${esc(`${step === 'week' ? 'Week of ' : ''}${name(k)}: ${money(v)}`)}" style="height:${v ? Math.max(1.5, (v / max) * 100).toFixed(1) : 0}%"></i>`).join('')}</div>
-    <p>${rows.map(([k], i) => (i % every === 0 ? `<span style="left:${((i / rows.length) * 100).toFixed(2)}%">${esc(step === 'month' ? day(k, { month: 'short' }) : name(k))}</span>` : '')).join('')}</p></div><p class="muted">By ${step}</p>`;
+  const rows = [...slots], max = Math.max(...slots.values()), name = (k) => (step === 'month' ? day(k, { month: 'short', year: 'numeric' }) : day(k));
+  // The average starts at the first spending, so months from before you began do not pull it down.
+  const values = rows.map((r) => r[1]), total = Store.sum(values, (v) => v), long = (k) => `${step === 'week' ? 'Week of ' : ''}${name(k)}`;
+  later(() => Viz.columns('rp-cols', { key: `cols-${step}`, name: `Spending by ${step}`, labels: rows.map(([k]) => (step === 'month' ? day(k, { month: 'short' }) : day(k, { month: 'short', day: 'numeric' }))), titles: rows.map(([k]) => long(k)), fmt: money, series: [{ name: 'Spent', tone: 'out', values }],
+    head: (i) => (i === null ? [`Average ${step}`, money(total / (rows.length - values.findIndex((v) => v > 0))), `highest ${money(max)}`] : [long(rows[i][0]), money(values[i])]) }));
+  return '<div id="rp-cols"></div>';
 }
 
 // ── FORMS ──────────────────────────────────────────────────────────

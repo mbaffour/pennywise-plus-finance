@@ -59,6 +59,8 @@ pennywise-plus/
 |-- app.js          screens and forms
 |-- store.js        records, sums, CSV
 |-- gamify.js       XP, streaks, awards
+|-- charts.js       charts, as HTML and SVG (shared with PennyWise+)
+|-- charts.css
 |-- receipt.js      receipt reader
 |-- receipt.css
 |-- icons.js

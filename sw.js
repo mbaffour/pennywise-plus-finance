@@ -1,10 +1,10 @@
 const PREFIX = 'pwfinance-';
-const CACHE = `${PREFIX}v7`;
+const CACHE = `${PREFIX}v8`;
 // The receipt reader is 7 MB and rarely changes, so it is stored on first use, in a
 // cache of its own that an update to the app leaves alone.
 const READER = `${PREFIX}reader-1`;
 const SHELL = [
-  './', './index.html', './blog.html', './style.css', './app.js', './store.js', './gamify.js', './icons.js', './receipt.js', './receipt.css', './manifest.json',
+  './', './index.html', './blog.html', './style.css', './app.js', './store.js', './gamify.js', './icons.js', './receipt.js', './receipt.css', './charts.js', './charts.css', './manifest.json',
   './icon-192.png', './icon-512.png', './vendor/inter-latin.woff2', './vendor/inter-latin-ext.woff2', './sample_transactions.csv',
 ];
 

@@ -164,10 +164,6 @@ button.tx:hover b { text-decoration: underline; text-decoration-color: var(--lin
 .card > .big { margin-top: 2px; font-size: 2.625rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.15; }
 .card.hero > .big + p { margin-top: 0; }
 .pace { position: relative; flex: 1; min-height: 110px; margin-top: 18px; }
-.pace svg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.pace line { stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; }
-.pace polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .pace polygon { fill: var(--accent); opacity: .1; }
-.pace > i { position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--card); }
 .key { display: flex; gap: 16px; color: var(--text-2); font-size: .8125rem; } .key span { display: inline-flex; align-items: center; gap: 6px; } .key i { width: 14px; border-top: 2.5px solid var(--accent); } .key i.dash { border-top: 2px dashed var(--text-3); }
 .hero-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .875rem; color: var(--text-2); } .hero-foot b { color: var(--text); } .hero-foot .ok { color: var(--good); } .hero-foot .warn { color: var(--warn); }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -212,7 +208,6 @@ button.tx:hover b { text-decoration: underline; text-decoration-color: var(--lin
 .report { display: grid; gap: 16px; } .rp-range { color: var(--text-2); font-weight: 500; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } .stats div { display: grid; } .stats small { color: var(--text-2); } .stats b { font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; }
 .plain li { padding: 7px 0; } .plain li + li { border-top: 1px solid var(--line); }
-.cols { position: relative; padding-top: 22px; } .cols-max { position: absolute; top: 0; left: 0; color: var(--text-2); font-size: .75rem; } .cols > div { display: flex; align-items: flex-end; gap: 3px; height: 170px; border-top: 1px dashed var(--line-2); border-bottom: 1px solid var(--line-2); } .cols i { flex: 1; min-width: 1px; max-width: 48px; border-radius: 4px 4px 0 0; background: var(--accent); } .cols i:hover { filter: brightness(1.15); } .cols > p { position: relative; height: 24px; color: var(--text-2); font-size: .75rem; } .cols > p span { position: absolute; top: 6px; white-space: nowrap; }
 .set { max-width: 720px; } .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; } .set-row + .set-row { border-top: 1px solid var(--line); } .set-row > span:first-child { display: grid; font-weight: 500; } .set-row small { color: var(--text-2); font-weight: 400; } .set-row .seg, .set-row select { width: auto; }
 .set > h2 + p { margin-top: 4px; } .btns { display: flex; flex-wrap: wrap; gap: 10px; } .inline-form { display: flex; gap: 10px; margin-top: 12px; max-width: 420px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips li { display: inline-flex; align-items: center; padding-left: 12px; border-radius: 99px; background: var(--raised); font-size: .875rem; } .chips button { width: 36px; height: 36px; color: var(--text-2); }
