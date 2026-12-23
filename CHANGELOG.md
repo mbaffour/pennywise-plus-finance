@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Ranks are now 3D coins that spin when you reach them, and earned awards are 3D medals.
 - Charts can now be read by pointing, tapping or with the arrow keys. Reports gained a money-flow chart and a day-by-day calendar.
 - Added receipt scanning: a photo is read on the device and its items sorted into categories.
 - Rebuilt every screen, added quick add, undo, spending pace and rewards. Existing data loads unchanged.

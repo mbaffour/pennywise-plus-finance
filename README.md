@@ -59,6 +59,7 @@ pennywise-plus/
 |-- app.js          screens and forms
 |-- store.js        records, sums, CSV
 |-- gamify.js       XP, streaks, awards
+|-- art.js, art/    3D rank coins and medals, rendered in Blender (tools/art)
 |-- charts.js       charts, as HTML and SVG (shared with PennyWise+)
 |-- charts.css
 |-- receipt.js      receipt reader

@@ -145,10 +145,10 @@ const Rank = {
     const c = 2 * Math.PI * 27;
     return `<svg class="dial metal-${d.rank.metal}" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="Level ${d.level}, ${Math.round(d.pct * 100)}% of the way to the next">
       <circle cx="32" cy="32" r="27" class="dial-track"/><circle cx="32" cy="32" r="27" class="dial-fill" stroke-dasharray="${(c * Math.max(0.02, d.pct)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>
-      <circle cx="32" cy="32" r="21" class="dial-coin"/><circle cx="32" cy="32" r="18.5" class="dial-rim"/><text x="32" y="33" text-anchor="middle" dominant-baseline="middle">${d.level}</text></svg>`;
+      <image href="./art/coin-${Art.slug(d.rank.name)}.webp" x="10" y="10" width="44" height="44"/></svg>`;
   },
   flame: (id, cls = '') => `<span class="flame flame-${id} ${cls}" aria-hidden="true">${Icon('flame')}</span>`,
-  disc: (icon, tier, cls = '') => `<span class="disc ${['none', 'bronze', 'silver', 'gold', 'platinum'][tier]} ${cls}" aria-hidden="true">${Icon(icon)}</span>`,
+  disc: (icon, tier, cls = '', locked = false) => (tier && !locked ? Art.medal(['', 'bronze', 'silver', 'gold', 'platinum'][tier], Icon(icon), cls) : `<span class="disc ${['none', 'bronze', 'silver', 'gold', 'platinum'][tier]} ${cls}" aria-hidden="true">${Icon(icon)}</span>`),
   toNext: (d) => (d.level >= 99 ? 'Top level' : `${int(d.span - d.into)} XP to level ${d.level + 1}`),
 
   week(d) {
@@ -160,7 +160,7 @@ const Rank = {
     <span class="q-end">${q.done ? 'Done' : q.need > 1 ? `${q.have}/${q.need}` : `+${q.xp}`}</span></li>`,
   next(d) {
     const u = d.nextUp;
-    return !u ? '' : `<div class="next">${u.kind === 'flame' ? this.flame(u.flame, 'lg') : this.disc(u.icon, u.tier + 1)}
+    return !u ? '' : `<div class="next">${u.kind === 'flame' ? this.flame(u.flame, 'lg') : this.disc(u.icon, u.tier + 1, '', true)}
       <span class="q-main"><small>Closest reward</small><b>${esc(u.name)}</b>${bar(u.pct * 100, 'thin')}</span><span class="q-end">${int(u.have)}/${int(u.need)}</span></div>`;
   },
   checkin: (d) => (d.todayDone ? `<span class="ok">${Icon('circle-check')} Today is logged</span>` : `<button type="button" class="btn small" data-act="checkin">${Icon('calendar-check')} Nothing to log today</button>`),
@@ -168,7 +168,7 @@ const Rank = {
   card() {
     const d = this.data;
     return `<section class="card player"><a class="p-top" href="#/rewards">${this.dial(d, 60)}
-        <span class="p-id"><b>${esc(d.rank.name)}</b><small>${esc(this.title() || this.toNext(d))}</small>${bar(d.pct * 100, 'thin')}</span>
+        <span class="p-id"><b>${esc(d.rank.name)}</b><small>${esc(d.level >= 99 ? 'Top level' : `Level ${d.level}, ${int(d.span - d.into)} XP to go`)}</small>${bar(d.pct * 100, 'thin')}</span>
         <span class="p-streak flame-${d.flame.id}">${this.flame(d.flame.id, d.todayDone ? '' : 'low')}<b>${d.daily.current}</b><small>${d.daily.current === 1 ? 'day' : 'days'}</small></span></a>
       ${this.week(d)}<ul class="quests">${d.quests.map((q) => this.quest(q)).join('')}</ul>
       <div class="p-foot">${this.checkin(d)}${d.daily.bank ? `<small>${plural(d.daily.bank, 'streak freeze')} saved</small>` : ''}</div></section>`;
@@ -185,7 +185,7 @@ const Rank = {
     const c = this.queue.shift(), el = $('cheer'), d = this.data;
     if (!c) { el.close(); return; }
     const [art, kicker, title, text] = c.kind === 'level'
-      ? [this.dial({ ...d, pct: 1 }, 112), c.up ? 'New rank' : 'Level up', c.up ? d.rank.name : `Level ${d.level}`, c.up ? `Level ${d.level}. ${d.rank.blurb}` : `${this.toNext(d)}. Keep the habit going.`]
+      ? [Art.spinner(d.rank.name), c.up ? 'New rank' : 'Level up', c.up ? d.rank.name : `Level ${d.level}`, c.up ? `Level ${d.level}. ${d.rank.blurb}` : `${this.toNext(d)}. Keep the habit going.`]
       : c.kind === 'flame'
         ? [this.flame(d.flame.id, 'xl'), `${d.daily.current}-day streak`, d.flame.name, d.flame.next ? `Your flame has a new colour. ${d.flame.next.name} comes at ${d.flame.next.min} days.` : 'The last stage. It stays lit as long as you do.']
         : [this.disc(c.b.icon, c.b.tier, 'xl'), `${c.b.tierName} award`, c.b.name, `${int(c.b.value)} ${c.b.unit}. ${c.b.next ? `${int(c.b.next - c.b.value)} more for ${Gamify.TIERS[c.b.tier]}.` : 'The top tier.'}`];
@@ -193,6 +193,7 @@ const Rank = {
       ${c.also ? `<ul>${c.also.slice(0, 5).map((x) => `<li>${esc(this.label(x))}</li>`).join('')}${c.also.length > 5 ? `<li>and ${c.also.length - 5} more</li>` : ''}</ul>` : ''}
       <button type="button" class="btn primary" data-act="cheer-next">${this.queue.length ? 'Next' : 'Keep going'}</button></div>`;
     if (!el.open) el.showModal();
+    Art.spin(el.querySelector('.art-spin'));
     this.chime(c.kind === 'level' ? [523, 659, 784] : [659, 880]);
     if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(c.kind === 'level' ? [18, 60, 18] : 14);
   },
@@ -277,7 +278,7 @@ const Screens = {
   rewards() {
     if (!Rank.on()) return `<section class="card">${empty('trophy', 'Rewards are off', 'Your records still count. Turn rewards on to see your rank, streak and quests.', '<button type="button" class="btn primary" data-act="game-on">Turn on</button>')}</section>`;
     const d = Rank.data, s = d.daily, have = d.badges.filter((b) => b.tier).length;
-    return `<section class="card rw-hero"><div class="rw-id">${Rank.dial(d, 104)}<div><small>Level ${d.level}</small><h2>${esc(d.rank.name)}</h2><p class="muted">${esc(d.rank.blurb)}</p>${bar(d.pct * 100)}
+    return `<section class="card rw-hero"><div class="rw-id">${Art.spinner(d.rank.name)}<div><small>Level ${d.level}</small><h2>${esc(d.rank.name)}</h2><p class="muted">${esc(d.rank.blurb)}</p>${bar(d.pct * 100)}
         <p class="split"><span><b>${int(d.xp)}</b> XP</span><span>${Rank.toNext(d)}</span></p>
         <label class="inline">Title <select data-change="title">${opts([['', 'None'], ...d.titles.filter((t) => t.unlocked).map((t) => [t.id, t.name])], state.game.title)}</select></label></div></div>
         <dl class="rw-stats"><div><dt>Day streak</dt><dd>${s.current}</dd><small>Best ${s.longest}</small></div><div><dt>Freezes</dt><dd>${s.bank}<em>/2</em></dd><small>Each covers a missed day</small></div>
@@ -288,7 +289,7 @@ const Screens = {
         <ol class="ladder">${Gamify.FLAMES.map((f, i) => `<li class="${s.current > 0 && i <= d.flame.index ? 'on' : ''}">${Rank.flame(f.id, 'lg')}<b>${f.name}</b><small>${f.min ? `${f.min} days` : 'Day 1'}</small></li>`).join('')}</ol>
         <p class="muted">Seven days in a row saves a freeze, up to two. Today never breaks a streak.</p></section></div>
       <section class="card"><header><h2>Awards</h2><small>Bronze, silver, gold, platinum</small></header><div class="awards">${d.badges.map((b) => `<div class="award">${Rank.disc(b.icon, b.tier)}<span class="q-main"><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>${bar(b.pct * 100, 'thin')}<small>${b.next ? `${int(b.value)} of ${int(b.next)} for ${Gamify.TIERS[b.tier]}` : 'Every tier earned'}</small></span></div>`).join('')}</div></section>
-      <div class="two"><section class="card"><header><h2>Rank road</h2></header><ol class="road">${Gamify.RANKS.map((r, i) => `<li class="${i < d.rank.index ? 'past' : i === d.rank.index ? 'here' : ''}"><span class="metal-${r.metal}">${i <= d.rank.index ? Icon('check') : ''}</span><b>${r.name}</b><small>Level ${r.min}</small></li>`).join('')}</ol></section>
+      <div class="two"><section class="card"><header><h2>Rank road</h2></header><ol class="road">${Gamify.RANKS.map((r, i) => `<li class="${i < d.rank.index ? 'past' : i === d.rank.index ? 'here' : ''}">${Art.coin(r.name, i <= d.rank.index ? '' : 'faded')}<b>${r.name}</b><small>Level ${r.min}</small></li>`).join('')}</ol></section>
       <section class="card"><header><h2>How XP works</h2></header><ul class="xp-rules">${Gamify.RULES_TEXT.map(([i, a, b]) => `<li>${Icon(i)}<span>${esc(a)}</span><small>${esc(b)}</small></li>`).join('')}</ul><p class="muted">XP rewards keeping records. It never depends on how much you earn, spend or have.</p></section></div>`;
   },
 

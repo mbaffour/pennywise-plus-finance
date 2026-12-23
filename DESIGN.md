@@ -20,3 +20,10 @@ The same system as PennyWise+, so the two feel like one family.
 - **Every chart can be read.** Point, tap or use the arrow keys. The figure above the chart changes, and a table is there for screen readers.
 - **Movement shows change.** Bars go from the old value to the new one, and a number rolls only when it changed. Nothing loops, and reduced motion turns it all off.
 - No gradients, glow, 3D or second y-axis.
+
+## 3D art
+
+- 3D is for rewards only: rank coins and earned medals. Charts, buttons and icons stay flat.
+- Rendered in Blender by `tools/art/`. Transparent, no shadow, and readable in light and dark.
+- A spin plays once, on a new rank or level or when the coin is pressed, and lands on the still image. With reduced motion, or if the frames cannot load, only the still shows.
+- Locked ranks show a faded coin; locked awards stay a flat ring.

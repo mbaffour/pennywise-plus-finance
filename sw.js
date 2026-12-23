@@ -1,11 +1,12 @@
 const PREFIX = 'pwfinance-';
-const CACHE = `${PREFIX}v8`;
+const CACHE = `${PREFIX}v9`;
 // The receipt reader is 7 MB and rarely changes, so it is stored on first use, in a
 // cache of its own that an update to the app leaves alone.
 const READER = `${PREFIX}reader-1`;
 const SHELL = [
-  './', './index.html', './blog.html', './style.css', './app.js', './store.js', './gamify.js', './icons.js', './receipt.js', './receipt.css', './charts.js', './charts.css', './manifest.json',
+  './', './index.html', './blog.html', './style.css', './app.js', './store.js', './gamify.js', './icons.js', './receipt.js', './receipt.css', './charts.js', './charts.css', './art.js', './art.css', './manifest.json',
   './icon-192.png', './icon-512.png', './vendor/inter-latin.woff2', './vendor/inter-latin-ext.woff2', './sample_transactions.csv',
+  './art/coin-penny.webp', './art/coin-nickel.webp', './art/coin-dime.webp', './art/coin-quarter.webp', './art/coin-half-dollar.webp', './art/coin-silver-dollar.webp', './art/coin-gold-eagle.webp', './art/coin-platinum.webp', './art/medal-bronze.webp', './art/medal-silver.webp', './art/medal-gold.webp', './art/medal-platinum.webp',
 ];
 
 self.addEventListener('install', (e) => {

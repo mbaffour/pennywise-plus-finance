@@ -175,7 +175,7 @@ button.tx:hover b { text-decoration: underline; text-decoration-color: var(--lin
 
 /* ── Rewards ────────────────────────────────────────────────── */
 .metal-bronze { --metal: var(--bronze); } .metal-silver { --metal: var(--silver); } .metal-gold { --metal: var(--gold); } .metal-platinum { --metal: var(--platinum); }
-.dial { flex: none; } .dial-track, .dial-fill { fill: none; stroke-width: 5; stroke: var(--fill-2); } .dial-fill { stroke: var(--metal); stroke-linecap: round; } .dial-coin { fill: var(--raised); } .dial-rim { fill: none; stroke: var(--metal); stroke-width: 1.5; opacity: .55; } .dial text { fill: var(--text); font-size: 17px; font-weight: 700; }
+.dial { flex: none; } .dial-track, .dial-fill { fill: none; stroke-width: 5; stroke: var(--fill-2); } .dial-fill { stroke: var(--metal); stroke-linecap: round; }
 .flame-kindled { --flame: var(--accent); } .flame-roaring { --flame: var(--f-roaring); } .flame-blue { --flame: var(--ice); } .flame-eternal { --flame: var(--f-eternal); }
 .flame { display: inline-grid; place-items: center; color: var(--flame); } .flame .i { fill: currentColor; } .flame.low { color: var(--text-3); } .flame.low .i { fill: none; }
 .flame.lg { width: 44px; height: 44px; font-size: 1.5rem; } .flame.xl { height: 112px; font-size: 5rem; }
@@ -196,7 +196,7 @@ button.tx:hover b { text-decoration: underline; text-decoration-color: var(--lin
 .week + .quests { margin-top: 12px; } .quests + .p-foot { margin-top: 6px; } .player .week + .quests, .player .quests + .p-foot { margin-top: 0; }
 .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 0 4px; } .ladder li { display: grid; justify-items: center; text-align: center; } .ladder li:not(.on) .flame { color: var(--fill-2); } .ladder li:not(.on) b { color: var(--text-2); } .ladder b { font-size: .875rem; font-weight: 600; } .ladder small { color: var(--text-2); }
 .awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 22px 28px; } .award { display: flex; gap: 14px; } .award .bar { margin: 4px 0 1px; }
-.road li { display: flex; align-items: center; gap: 12px; min-height: 42px; } .road li + li { border-top: 1px solid var(--line); } .road span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--metal); color: var(--card); font-size: .75rem; } .road .past span, .road .here span { background: var(--metal); } .road .i { stroke-width: 3.5; } .road b { flex: 1; font-weight: 500; color: var(--text-2); } .road .here b { color: var(--text); font-weight: 650; } .road small { color: var(--text-2); }
+.road img { width: 40px; flex: none; } .road li { display: flex; align-items: center; gap: 12px; min-height: 42px; } .road li + li { border-top: 1px solid var(--line); } .road b { flex: 1; font-weight: 500; color: var(--text-2); } .road .here b { color: var(--text); font-weight: 650; } .road small { color: var(--text-2); }
 .xp-rules li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; padding: 8px 0; } .xp-rules li + li { border-top: 1px solid var(--line); } .xp-rules .i { grid-row: 1 / 3; align-self: center; color: var(--text-2); } .xp-rules small { color: var(--text-2); }
 
 /* ── Goals, filters, reports, settings ──────────────────────── */
@@ -251,7 +251,7 @@ summary { cursor: pointer; color: var(--text-2); font-weight: 600; padding: 6px 
   dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; border-width: 1px 0 0; } #dlg footer { padding-bottom: calc(14px + env(safe-area-inset-bottom)); } .cheer { margin: auto; width: calc(100vw - 40px); border-width: 1px; border-radius: 20px; }
   .toasts { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); width: auto; }
 }
-@media (max-width: 420px) { .rw-id { align-items: flex-start; gap: 16px; } .rw-id .dial { width: 76px; height: 76px; } #dlg footer { flex-wrap: wrap; } #dlg footer .btn { flex: 1 1 auto; padding: 0 12px; } #dlg footer .btn.primary { flex-basis: 100%; order: -1; } #dlg footer .danger.ghost { margin: 0; } .set-row .seg span { padding: 0 11px; } }
+@media (max-width: 420px) { .rw-id { align-items: flex-start; gap: 16px; } .rw-id .art-spin { width: 96px; } #dlg footer { flex-wrap: wrap; } #dlg footer .btn { flex: 1 1 auto; padding: 0 12px; } #dlg footer .btn.primary { flex-basis: 100%; order: -1; } #dlg footer .danger.ghost { margin: 0; } .set-row .seg span { padding: 0 11px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ── Print: the report alone, black on white ────────────────── */
