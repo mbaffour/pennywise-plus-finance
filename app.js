@@ -222,7 +222,7 @@ const Screens = {
     if (isNew) {
       return `<div class="welcome"><section class="card"><h2>Know where every cent goes</h2><p class="muted">Three steps to get going. Your records stay in this browser and are never sent anywhere.</p>
         <ol class="steps">${steps.map(([done, t, s, act, label], i) => `<li class="${done ? 'done' : ''}"><span>${done ? Icon('check') : i + 1}</span><div><b>${t}</b><small>${s}</small></div>${done ? '' : `<button type="button" class="btn small ${i === 0 ? 'primary' : ''}" data-act="${act}">${label}</button>`}</li>`).join('')}</ol>
-        <p class="alt">Have a bank file? <a href="#/import">Import a CSV</a>. Just looking? <button type="button" class="link" data-act="sample">Try it with sample data</button>.</p></section></div>`;
+        <p class="alt">Have a paper receipt? <button type="button" class="link" data-act="scan">Scan it</button>. A bank file? <a href="#/import">Import a CSV</a>. Just looking? <button type="button" class="link" data-act="sample">Try it with sample data</button>.</p></section></div>`;
     }
     const cmp = Store.monthVsLast(state, now), s = cmp.now;
     const diff = (a, b) => (!cmp.hasLast || !b ? '' : Math.round(((a - b) / b) * 100) === 0 ? 'Same as last month' : `${Math.abs(Math.round(((a - b) / b) * 100))}% ${a > b ? 'more' : 'less'} than last month`);
@@ -371,7 +371,7 @@ function filterBar(full) {
 function filtered(full) {
   const f = filter, [from, to] = rangeOf(f), q = Store.norm(f.q);
   return state.transactions.filter((t) => (!from || t.date >= from) && (!to || t.date <= to) && (!f.category || t.category === f.category) && (!f.method || t.paymentMethod === f.method) && (!f.tag || t.tags.includes(f.tag))
-    && (!full || ((!f.type || t.type === f.type) && (!q || Store.norm([t.merchant, t.notes, t.tags.join(' '), t.category, t.subcategory, t.paymentMethod, t.type, t.amount].join(' ')).includes(q)))));
+    && (!full || ((!f.type || t.type === f.type) && (!q || Store.norm([t.merchant, t.notes, t.tags.join(' '), t.category, t.subcategory, t.paymentMethod, t.type, t.amount, ...(t.items || []).map((i) => i.name)].join(' ')).includes(q)))));
 }
 function sortTx(list, by) {
   const cmp = (k) => (a, b) => Store.norm(a[k]).localeCompare(Store.norm(b[k]));
@@ -410,6 +410,7 @@ function drawReport() {
     s.income && (s.net >= 0 ? `You kept ${pctOf(s.net, s.income)}% of what came in.` : `You spent ${money(-s.net)} more than came in.`),
     quiet && `${plural(quiet, 'day')} had no spending.`,
   ].filter(Boolean);
+  const bought = Receipt.purchases(s.expenses);
   const largest = [...s.expenses].sort((a, b) => b.amount - a.amount).slice(0, 8), ym = to.slice(0, 7);
   // Budgets are monthly, so they are only compared with spending when the report is one month.
   const month = from === `${ym}-01` && to === `${ym}-${Store.daysInMonth(ym)}` && !filter.category && !filter.method && !filter.tag ? state.budgetHistory[ym] : null, spentBy = new Map(s.byCategory);
@@ -422,6 +423,7 @@ function drawReport() {
       ${part('Top merchants', bars(merchants.slice(0, 8), s.spent))}${part('Payment methods', bars(by((t) => t.paymentMethod || 'Not set'), s.spent))}</div>` : ''}
     ${month ? part('Budgets', `${month.overall ? limitRow('Overall', s.spent, month.overall) : ''}${Object.entries(month.cats).map(([c, l]) => limitRow(c, spentBy.get(c) || 0, l)).join('')}`) : ''}
     ${state.goals.length ? part('Savings goals', state.goals.map((g) => `<div class="limit"><div><b>${esc(g.name)}</b><span>${money(g.current)} <em>of ${money0(g.target)}</em></span></div>${bar(Store.goalPlan(g).pct * 100, 'good')}</div>`).join('')) : ''}
+    ${bought.length ? part('Things you bought', boughtList(bought.slice(0, 40)) + (bought.length > 40 ? `<p class="muted">and ${plural(bought.length - 40, 'more item', 'more items')}</p>` : '')) : ''}
     ${largest.length ? part('Largest expenses', `<ul class="rows">${largest.map((t) => txRow(t, true)).join('')}</ul>`) : ''}</div>`;
 }
 
@@ -445,12 +447,13 @@ function txForm(tx = null) {
   const extra = tx && (t.subcategory || t.tags.length || t.notes || t.recurring !== 'none' || t.fixedVariable === 'fixed');
   const form = openDialog({
     title: tx ? 'Edit transaction' : 'Add transaction',
-    body: `${seg('type', [['expense', 'Expense'], ['income', 'Income']], t.type, 'Type')}
+    body: `${tx ? '' : `<button type="button" class="btn" data-act="scan">${Icon('camera')} Fill in from a receipt photo</button>`}${seg('type', [['expense', 'Expense'], ['income', 'Income']], t.type, 'Type')}
       <label class="field amount"><span>Amount</span><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" value="${t.amount ?? ''}" ${tx ? '' : 'autofocus'}></label>
       <div class="form-grid">${field('Merchant or source', `<input name="merchant" list="dl-m" maxlength="120" value="${esc(t.merchant)}">${list('dl-m', uniq(state.transactions.map((x) => x.merchant)).slice(0, 200))}`)}
       ${field('Category', `<select name="category">${opts(allCategories(), t.category)}</select>`)}
       ${field('Date', `<input name="date" type="date" value="${t.date}">`)}${field('Payment method', `<input name="paymentMethod" list="dl-p" maxlength="60" value="${esc(t.paymentMethod)}">${list('dl-p', uniq(['Debit', 'Credit', 'Cash', 'Bank Transfer', ...state.transactions.map((x) => x.paymentMethod)]))}`)}</div>
       ${seg('needWant', [['need', 'Need'], ['want', 'Want'], ['neutral', 'Neither']], t.needWant, 'Need / Want')}
+      ${t.items ? `<details><summary>${plural(t.items.length, 'item')} from the receipt</summary>${boughtList(t.items.map((i) => ({ name: i.name, total: i.amount })))}</details>` : ''}
       <details${extra ? ' open' : ''}><summary>More details</summary><div class="form-grid">${field('Subcategory', `<input name="subcategory" maxlength="60" value="${esc(t.subcategory)}">`)}${field('Tags, separated by commas', `<input name="tags" value="${esc(t.tags.join(', '))}">`)}
       ${field('Fixed or variable', `<select name="fixedVariable">${opts([['variable', 'Variable'], ['fixed', 'Fixed']], t.fixedVariable)}</select>`)}${field('Repeats', `<select name="recurring">${opts([['none', 'Does not repeat'], ['weekly', 'Weekly'], ['biweekly', 'Every two weeks'], ['monthly', 'Monthly'], ['yearly', 'Yearly']], t.recurring)}</select>`)}
       ${field('Notes', `<textarea name="notes" rows="2" maxlength="1000">${esc(t.notes)}</textarea>`, 'full')}</div></details>`,
@@ -475,6 +478,28 @@ function txForm(tx = null) {
       for (const k of ['category', 'needWant', 'fixedVariable']) if (!touched.has(k)) form.elements[k].value = r[k];
     });
   }
+}
+
+const boughtList = (list) => `<ul class="bought">${list.map((p) => `<li><span>${esc(p.name)}${p.lastDate ? `<small>${esc(p.category)} · ${p.times > 1 ? `${p.times} times, last ${money(p.last)}` : 'once'} on ${day(p.lastDate)}</small>` : ''}</span><b>${money(p.total)}</b></li>`).join('')}</ul>`;
+
+// ── RECEIPTS ───────────────────────────────────────────────────────
+// receipt.js reads the photo and shows the sheet; this gives it our categories.
+const RECEIPT_KINDS = { groceries: 'Groceries', eating: 'Eating Out', gas: 'Gas', transport: 'Transportation', household: 'Shopping', shopping: 'Shopping', clothing: 'Shopping', electronics: 'Shopping', health: 'Health', personal: 'Health', pets: 'Miscellaneous', school: 'School/Work', entertainment: 'Entertainment', gifts: 'Gifts' };
+function scan() {
+  Receipt.open({
+    categories: allCategories().map((c) => [c, c]), fallback: 'Miscellaneous', kinds: RECEIPT_KINDS,
+    past: () => state.transactions, today: Store.today, money, icon: Icon,
+    // The built-in rules name shops ("Shell", "Amazon"), so only the person's own rules judge a product.
+    rule: (text, item) => { const r = Store.applyRules(item ? state.rules.filter((x) => x.userMade) : state.rules, text); return r.matched ? r.category : null; },
+    save({ merchant, date, total, entries, receiptId }) {
+      const rule = Store.applyRules(state.rules, merchant);
+      const added = entries.map((e) => Store.normalizeTx({ date, amount: e.amount, type: 'expense', category: e.category, merchant, items: e.items, receiptId, needWant: rule.category === e.category ? rule.needWant : 'neutral' }));
+      state.transactions.push(...added);
+      if ($('dlg').open) $('dlg').close();
+      toast(`${money(total)} saved${added.length > 1 ? ` in ${added.length} categories` : ''}`, { undo: () => { state.transactions = state.transactions.filter((t) => t.receiptId !== receiptId); } });
+      commit();
+    },
+  });
 }
 
 const amountField = (label, value, name = 'amount') => `<label class="field amount"><span>${label}</span><input name="${name}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${value || ''}" autofocus></label>`;
@@ -580,9 +605,10 @@ function removeFrom(key, id, text) {
 const Actions = {
   close: () => $('dlg').close(),
   'cheer-next': () => Rank.nextCheer(),
+  scan,
   'tx-new': () => txForm(), 'tx-edit': (id) => txForm(byId(state.transactions, id)),
   'tx-del': (id) => removeFrom('transactions', id, 'Transaction deleted'),
-  'tx-copy': (id) => { const t = byId(state.transactions, id); const { sample, ...rest } = t; state.transactions.push({ ...rest, id: Store.uid(), date: Store.today(), createdAt: new Date().toISOString() }); $('dlg').close(); toast('Copied to today'); commit(); },
+  'tx-copy': (id) => { const t = byId(state.transactions, id); const { sample, receiptId, ...rest } = t; state.transactions.push({ ...rest, id: Store.uid(), date: Store.today(), createdAt: new Date().toISOString() }); $('dlg').close(); toast('Copied to today'); commit(); },
   more: () => { shown += 200; drawResults(); },
   filters: () => { filtersOpen = !filtersOpen; render(); }, 'filters-reset': () => { filter = freshFilter(); if (state.transactions.length && view === 'transactions' && !filtered(true).length) filter.range = 'all'; render(); },
   print: () => window.print(),
@@ -694,6 +720,7 @@ let openedOn = Store.today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && openedOn !== Store.today()) { openedOn = Store.today(); commit({ quiet: true }); } });
 window.addEventListener('hashchange', route);
 
+$('scan-top').innerHTML = `${Icon('camera')} <span>Scan receipt</span>`;
 $('add-top').innerHTML = `${Icon('plus')} Add`;
 $('side-foot').innerHTML = `${Icon('lock')} Stored only in this browser`;
 applyTheme();

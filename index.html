@@ -10,6 +10,7 @@
   <link rel="icon" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./receipt.css" />
   <script>
     // Set the theme before anything is drawn, so a light screen never flashes dark.
     try { var t = JSON.parse(localStorage.getItem('pennywise_plus_state_v2') || '{}').theme; if (t === 'light' || t === 'ambient') document.documentElement.dataset.theme = t; } catch (e) {}
@@ -29,6 +30,7 @@
         <form id="quick" class="quick" autocomplete="off">
           <label class="sr" for="quick-in">Quick add</label>
           <input id="quick-in" enterkeyhint="done" placeholder='Quick add: "47.50 groceries"' />
+          <button class="btn scan" type="button" data-act="scan" id="scan-top" aria-label="Scan a receipt"></button>
         </form>
         <a id="rank-chip" class="rank-chip" href="#/rewards" hidden></a>
         <button class="btn primary add-top" type="button" data-act="tx-new" id="add-top"></button>
@@ -45,6 +47,7 @@
   <script src="./icons.js"></script>
   <script src="./gamify.js"></script>
   <script src="./store.js"></script>
+  <script src="./receipt.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

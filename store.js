@@ -114,6 +114,10 @@ const Store = (() => {
       createdAt: Number.isFinite(Date.parse(tx.createdAt)) ? tx.createdAt : new Date().toISOString(),
     };
     if (tx.sample) out.sample = true;
+    // Read from a receipt: what was bought, and which entries came from the same one.
+    const items = (Array.isArray(tx.items) ? tx.items : []).map((i) => ({ name: text(i?.name).slice(0, 80), amount: Math.abs(Number(i?.amount)) || 0 })).filter((i) => i.name).slice(0, 200);
+    if (items.length) out.items = items;
+    if (text(tx.receiptId)) out.receiptId = text(tx.receiptId);
     return out;
   }
 
