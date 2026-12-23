@@ -275,13 +275,56 @@ const Receipt = (() => {
   // host = { categories: [[id, name]], fallback: id, kinds: {kind: id}, past(), rule(text, isItem) → id, today(), money(n), icon(name), keepsPhoto, save({...}) }
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
 
-  function open(host) {
+  // Left to itself, `accept="image/*"` shows only the gallery on newer Android phones and a file
+  // window on computers, so the camera is a button of its own.
+  const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+  function pick(host, camera) {
     const input = document.createElement('input');
     input.type = 'file'; input.accept = 'image/*'; input.id = 'receipt-file'; input.hidden = true;
-    // No `capture`: phones then offer the camera and the photo library.
-    input.onchange = () => { const f = input.files[0]; input.remove(); if (f) sheet(host, f); };
+    if (camera) input.setAttribute('capture', 'environment');      // straight to the phone's own camera, at full quality
+    input.onchange = () => { const f = input.files[0]; input.remove(); if (f) { document.querySelector('dialog.rcpt')?.close(); sheet(host, f); } };
     document.getElementById('receipt-file')?.remove();
     document.body.append(input); input.click();
+  }
+
+  function open(host) {
+    const d = document.createElement('dialog');
+    let stream = null;
+    const stop = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; };
+    d.className = 'rcpt'; d.setAttribute('aria-labelledby', 'rcpt-title');
+    d.onclose = () => { stop(); d.remove(); };
+    const frame = (title, body, foot = '') => { d.innerHTML = `<form method="dialog" novalidate><header><h2 id="rcpt-title">${title}</h2><button type="button" class="rcpt-x" data-r="close" aria-label="Close">${host.icon('x')}</button></header><div class="rcpt-body">${body}</div>${foot && `<footer>${foot}</footer>`}</form>`; };
+    const start = (note = '') => frame('Scan a receipt', `${note && `<p class="rcpt-note" role="alert">${note}</p>`}
+      <div class="rcpt-pick"><button type="button" data-r="camera">${host.icon('camera')}<b>Take a photo</b></button><button type="button" data-r="choose">${host.icon('folder-open')}<b>Choose a photo</b></button></div>
+      <small class="rcpt-hint">Lay the receipt flat, in good light, and fill the picture with it. It is read on this device and never uploaded.</small>`);
+
+    async function live() {
+      const problem = { NotAllowedError: 'The camera is blocked for this site. Allow it in your browser\'s site settings and try again, or choose a photo.', NotFoundError: 'No camera was found on this device. Choose a photo instead.', NotReadableError: 'Another app is using the camera. Close it and try again, or choose a photo.' };
+      frame('Take a photo', '<div class="rcpt-live"><video playsinline muted autoplay></video><p role="status">Starting the camera. Your browser may ask you to allow it.</p></div>', '<button type="button" class="btn btn-secondary" data-r="back">Back</button><button type="button" class="btn primary btn-primary" data-r="snap" disabled>Take photo</button>');
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotFoundError');
+        const got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+        const video = d.querySelector('video');
+        if (!d.open || !video) { got.getTracks().forEach((t) => t.stop()); return; }     // closed while the browser was asking
+        stream = got; video.srcObject = got; await video.play();
+        d.querySelector('.rcpt-live p').hidden = true; const b = d.querySelector('[data-r=snap]'); b.disabled = false; b.focus();
+      } catch (err) { stop(); if (d.open) start(problem[err.name] || 'The camera could not be started. Choose a photo instead.'); }
+    }
+    function snap() {
+      const v = d.querySelector('video'), c = document.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+      c.toBlob((blob) => { d.close(); if (blob) sheet(host, blob); }, 'image/jpeg', 0.95);
+    }
+    d.addEventListener('click', (e) => {
+      const what = e.target.closest('[data-r]')?.dataset.r;
+      if (what === 'close') d.close();
+      else if (what === 'choose') pick(host, false);
+      else if (what === 'camera') { if (isPhone()) pick(host, true); else live(); }
+      else if (what === 'back') { stop(); start(); }
+      else if (what === 'snap') snap();
+    });
+    start(); document.body.append(d); d.showModal();
   }
 
   function sheet(host, file) {
@@ -299,7 +342,7 @@ const Receipt = (() => {
     read(file, { today: host.today(), progress: step, signal }).then((r) => { if (r && !signal.stopped) review(r); }).catch((err) => {
       if (signal.stopped) return;
       const why = { photo: 'This browser cannot open that picture. Try a JPEG or PNG, or a screenshot of it.', engine: 'The reader could not be loaded. It needs a connection the first time.' }[err.message] || 'The receipt could not be read on this device.';
-      frame('That did not work', `<p>${why}</p>`, '<button type="button" class="btn btn-secondary" data-r="close">Close</button><button type="button" class="btn primary btn-primary" data-r="again">Choose another photo</button>');
+      frame('That did not work', `<p>${why}</p>`, '<button type="button" class="btn btn-secondary" data-r="close">Close</button><button type="button" class="btn primary btn-primary" data-r="again">Try another photo</button>');
     }).finally(() => URL.revokeObjectURL(url));
 
     function review(r) {
