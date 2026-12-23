@@ -4,7 +4,7 @@ PennyWise+ is a static client-side app. It can be deployed to GitHub Pages witho
 
 ## GitHub Pages
 
-1. Put these files in the repository root: `index.html`, `style.css`, `app.js`, `manifest.json`, `sw.js`, `logo.png`, `sample_transactions.csv`, and the docs.
+1. Put everything in this folder in the repository root, including `vendor/`.
 2. Commit and push to GitHub.
 3. Open the repository settings.
 4. Go to Pages.

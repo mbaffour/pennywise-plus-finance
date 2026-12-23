@@ -12,22 +12,28 @@ PennyWise+ Finance is a private, browser-based personal finance dashboard for st
 - Track income, expenses, net balance, savings rate, no-spend days, recurring expenses, and budget usage
 - Categories, subcategories, tags, payment methods, needs/wants, fixed/variable, and recurring status
 - Search, date range, type, category, payment method, tag, and sort filters
-- Analytics charts for trends, category spending, income vs expenses, needs vs wants, top merchants, payment methods, fixed vs variable, and budget usage
+- Scan a receipt: a photo becomes a store, date, total and list of items, each sorted into a category, for you to check and save
+- A list of the things you bought, how often and at what price
+- Rank, streak, weekly quests and awards for keeping records (optional)
+- Quick add: type `47.50 groceries`
+- Reports for trends, category spending, income vs expenses, needs vs wants, top merchants, payment methods, fixed vs variable, and budget usage
 - Monthly overall budget plus category budgets with progress and warnings
 - Savings goals with deadlines, progress, monthly contribution needs, edit, and delete
 - CSV import with preview, auto column detection, manual mapping, duplicate avoidance, and rule-based categorization
 - JSON backup and restore
 - CSV export
 - Printable report page designed for PDF export
-- Light and dark mode
-- Mobile transaction cards and responsive layout
+- Dark, light and warm themes
+- Works on phones and computers
 - Local browser persistence with `localStorage`
-- Basic PWA shell caching through `sw.js`
+- Installs as an app and works offline
 - GitHub Pages-ready static deployment
 
 ## Privacy
 
 Your data stays in this browser. PennyWise+ does not send your financial data to any server.
+
+Receipt photos are read on your device and are not kept or uploaded.
 
 Because browser storage is local to the browser/device, export JSON backups regularly, especially before clearing browser data or changing devices.
 
@@ -38,7 +44,7 @@ Read the project philosophy in [Why I Made PennyWise+ Finance](./BLOG.md), or vi
 ## Tech Stack
 
 - Static HTML, CSS, and JavaScript
-- Chart.js via CDN
+- No libraries for the interface. Tesseract.js reads receipts, and is loaded only when you scan
 - Browser `localStorage`
 - Optional service worker shell cache
 - No backend, no database server, no paid services
@@ -50,7 +56,17 @@ pennywise-plus/
 |-- index.html
 |-- blog.html
 |-- style.css
-|-- app.js
+|-- app.js          screens and forms
+|-- store.js        records, sums, CSV
+|-- gamify.js       XP, streaks, awards
+|-- art.js, art/    3D rank coins and medals, rendered in Blender (tools/art)
+|-- charts.js       charts, as HTML and SVG (shared with PennyWise+)
+|-- charts.css
+|-- receipt.js      receipt reader
+|-- receipt.css
+|-- icons.js
+|-- vendor/         fonts and the receipt reader
+|-- tools/          tests
 |-- logo.png
 |-- manifest.json
 |-- sw.js
@@ -105,7 +121,7 @@ Supported columns include:
 - Notes
 - Tags
 
-Negative amounts are treated as expenses. Positive amounts are treated as income. If your bank exports separate Debit and Credit columns, map those instead of Amount.
+Negative amounts are treated as expenses. Positive amounts are treated as income, unless you choose "Money out". If your bank exports separate Debit and Credit columns, map those instead of Amount.
 
 ## Backup And Restore
 
@@ -117,6 +133,19 @@ Recommended workflow:
 2. Review categories, budgets, and goals.
 3. Export a JSON backup after major updates.
 4. Store the backup somewhere safe.
+
+## Scanning Receipts
+
+Choose **Scan receipt** and take or pick a photo. The first scan loads the reader (about 7 MB); after that it works offline.
+
+It reads printed receipts in English. Lay the receipt flat, in even light, and fill the picture with it. Handwriting and badly faded paper will not read well. Check the result before saving: if the items do not add up to the total, the difference is shown. When you change an item's category, the same item gets that category next time.
+
+## Tests
+
+```bash
+node tools/test-store.mjs
+node tools/test-receipt.mjs
+```
 
 ## Roadmap
 

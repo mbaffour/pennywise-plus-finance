@@ -1,0 +1,5 @@
+v/
+out/
+package/
+*.tgz
+__pycache__/
